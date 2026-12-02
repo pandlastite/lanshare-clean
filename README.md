@@ -22,7 +22,7 @@ LocalSend 这类工具本身也是局域网传输，思路没问题。真正烦�
 
 Download 页（含 Windows 桌面版 / 便携版 / Docker 版）：<https://pandlastite.top/downloads/lanshare/download.html>
 
-Windows 桌面版 / 便携版的可执行文件，以及 Docker 部署包，都在该页面的下载卡片中提供。
+Windows 桌面版 / 便携版的可执行文件在官网下载页提供。Docker 部署包也可直接从本仓库的 [Release v1.0.0](https://github.com/pandlastite/lanshare-clean/releases/tag/v1.0.0) 下载 `lanshare-docker-1.0.0.zip`。
 
 ## 一、Windows 桌面版
 
