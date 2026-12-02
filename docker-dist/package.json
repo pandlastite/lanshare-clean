@@ -1,0 +1,55 @@
+{
+  "name": "lanshare-desktop",
+  "version": "1.0.0",
+  "description": "局域网轻快传站 - 干净桌面版",
+  "main": "electron/main.js",
+  "author": "lanshare",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "electron .",
+    "dist": "electron-builder --win --x64",
+    "dist:zip": "electron-builder --win --x64 --dir"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.lanshare.desktop",
+    "productName": "局域网轻快传站",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "electron/preload.js",
+      "server.js",
+      "public/**/*",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "轻快传站-桌面版-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "局域网轻快传站"
+    },
+    "portable": {
+      "artifactName": "轻快传站-便携版-${version}.${ext}"
+    }
+  }
+}

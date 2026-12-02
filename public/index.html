@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>局域网轻快传站</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 650px; margin: 0 auto; padding: 24px 16px; background-color: #f5f7f9; color: #334155; }
+        h2 { text-align: center; color: #1e293b; font-weight: 500; font-size: 22px; margin-bottom: 24px; letter-spacing: 1px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); margin-bottom: 20px; border: 1px solid #e2e8f0; }
+        h3 { margin-top: 0; font-size: 16px; color: #475569; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+        textarea, input[type="file"] { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; background: #f8fafc; color: #334155; outline: none; transition: border 0.2s; }
+        textarea:focus { border-color: #94a3b8; }
+        .btn-group { display: flex; gap: 10px; margin-top: 12px; }
+        button { flex: 1; padding: 11px; background: #475569; color: white; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; transition: background 0.2s; font-weight: 500; }
+        button:hover { background: #334155; }
+        button.btn-secondary { background: #e2e8f0; color: #475569; border: 1px solid #cbd5e1; }
+        button.btn-secondary:hover { background: #cbd5e1; }
+        
+        .history-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+        .history-item { display: flex; flex-direction: column; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #f1f5f9; transition: background 0.2s; }
+        .history-item:hover { background: #f1f5f9; }
+        .history-header { display: flex; justify-content: space-between; margin-bottom: 6px; align-items: center; }
+        .time-badge { font-size: 12px; color: #94a3b8; }
+        .history-text { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; color: #334155; line-height: 1.5; }
+        .btn-copy { padding: 4px 10px; font-size: 12px; border-radius: 6px; background: white; color: #64748b; border: 1px solid #e2e8f0; cursor: pointer; transition: all 0.2s; }
+        .btn-copy:hover { background: #e2e8f0; color: #1e293b; }
+        
+        .file-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 12px; border-radius: 8px; margin-top: 8px; border: 1px solid #e2e8f0; transition: background 0.2s; }
+        .file-item:hover { background: #f8fafc; }
+        .file-info { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #334155;}
+        .file-size { font-size: 12px; color: #94a3b8; margin-left: 6px; }
+        .btn-download { padding: 6px 12px; font-size: 12px; border-radius: 6px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; cursor: pointer; text-decoration: none; font-weight: bold; }
+        .btn-download:hover { background: #e2e8f0; }
+
+        .result-header { font-size: 13px; color: #64748b; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 8px; }
+        .result-box { margin-top: 14px; padding: 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9; min-height: 24px; }
+        
+        /* 🌟 调整了图片画廊的样式，为下载按钮做准备 */
+        .image-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .img-wrapper { position: relative; width: calc(33.33% - 7px); min-width: 100px; aspect-ratio: 1; overflow: hidden; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); background: #f1f5f9; }
+        .img-wrapper img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: transform 0.2s; }
+        .img-wrapper img:hover { transform: scale(1.04); }
+        
+        /* 🌟 新增照片上的悬浮下载按钮 */
+        .btn-img-download { position: absolute; bottom: 8px; right: 8px; background: rgba(0, 0, 0, 0.5); color: white; border: none; padding: 6px; border-radius: 6px; font-size: 12px; cursor: pointer; text-decoration: none; backdrop-filter: blur(4px); transition: background 0.2s; display: flex; align-items: center; justify-content: center; }
+        .btn-img-download:hover { background: rgba(0, 0, 0, 0.7); }
+        
+        .status { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 16px; }
+        .addr-row { display:flex; align-items:center; justify-content:space-between; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-top:8px; }
+        .addr-url { font-family: monospace; font-size:14px; color:#334155; word-break:break-all; }
+        .addr-copy { padding:5px 10px; font-size:12px; border-radius:6px; background:#fff; color:#475569; border:1px solid #cbd5e1; cursor:pointer; white-space:nowrap; }
+    </style>
+</head>
+<body>
+
+    <h2>局域网轻快传站</h2>
+
+    <!-- 局域网访问地址 -->
+    <div class="card" id="accessCard" style="display:none;">
+        <h3>📶 本机访问地址</h3>
+        <div id="addressList"></div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:8px;">手机与电脑连同一 WiFi 后，用上面地址即可互传</div>
+    </div>
+
+    <!-- 文字传输模块 -->
+    <div class="card">
+        <h3>📝 传输文字</h3>
+        <textarea id="textInput" rows="3" placeholder="在此输入文字..."></textarea>
+        <div class="btn-group">
+            <button class="btn-secondary" onclick="pasteText()">📋 一键粘贴</button>
+            <button onclick="sendText()">🚀 发送文字</button>
+        </div>
+        <div class="result-header" style="margin-top: 20px;">最近收到的文字 (最多10条)：</div>
+        <div id="textContainer" class="history-list">
+            <p style="color: #94a3b8; margin: 0; font-size: 14px; padding: 0 4px;">暂无内容</p>
+        </div>
+    </div>
+
+    <!-- 文件传输模块 -->
+    <div class="card">
+        <h3>📁 传输文件 (支持任意格式)</h3>
+        <input type="file" id="fileInput" multiple>
+        <button onclick="uploadFiles()">📤 发送文件</button>
+        <div class="result-box">
+            <div class="result-header" style="border: none; padding: 0; margin: 0;">最新接收到的文件：</div>
+            <div id="fileContainer">
+                <p style="color: #94a3b8; margin: 0; font-size: 14px;">暂无文件</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 照片传输模块 -->
+    <div class="card">
+        <h3>🖼️ 传输照片 (专用图片展示)</h3>
+        <input type="file" id="imageInput" accept="image/*" multiple>
+        <button onclick="uploadImages()">📤 发送照片</button>
+        <div class="result-box">
+            <div class="result-header" style="border: none; padding: 0; margin: 0;">最新接收到的照片：</div>
+            <div id="imageContainer" class="image-grid">
+                <p style="color: #94a3b8; margin: 0; font-size: 14px;">暂无照片</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 桌面版设置（仅 Electron 内显示，置于底部） -->
+    <div class="card" id="desktopSettings" style="display:none;">
+        <h3>⚙️ 桌面版设置</h3>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;">
+            <input type="checkbox" id="autoLaunch" style="width:18px;height:18px;cursor:pointer;">
+            <span>开机自动启动</span>
+        </label>
+        <div style="font-size:12px;color:#94a3b8;margin-top:6px;">勾选后每次登录 Windows 自动在后台运行，托盘可随时打开</div>
+        <button id="resetBtn" class="btn-secondary" style="margin-top:12px;width:100%;">🗑️ 恢复出厂（清空所有数据）</button>
+    </div>
+
+    <div class="status" id="statusText">就绪 · 局域网共享已开启</div>
+
+    <script>
+        window.currentTexts = [];
+        window.lastTextsJson = "";
+        window.lastFilesJson = "";
+
+        async function sendText() {
+            const text = document.getElementById('textInput').value;
+            if(!text) return;
+            await fetch('/api/text', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text })
+            });
+            document.getElementById('textInput').value = '';
+            fetchData();
+        }
+
+        async function pasteText() {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+                try {
+                    const text = await navigator.clipboard.readText();
+                    document.getElementById('textInput').value = text;
+                } catch (err) {
+                    alert('【提示】请使用手机长按输入框、或电脑按 Ctrl+V 进行粘贴。');
+                }
+            } else {
+                alert('【提示】请使用手机长按输入框、或电脑按 Ctrl+V 进行粘贴。');
+            }
+        }
+
+        function copySpecificText(index) {
+            const textObj = window.currentTexts[index];
+            if (!textObj) return;
+            const content = textObj.content || textObj; 
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(content)
+                    .then(() => alert('复制成功！'))
+                    .catch(() => fallbackCopy(content));
+            } else {
+                fallbackCopy(content);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed"; 
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                alert('复制成功！');
+            } catch (err) {
+                alert('复制失败，请手动长按文本选择复制');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        async function uploadFiles() {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length === 0) return alert('请先选择文件！');
+            
+            const formData = new FormData();
+            for (let i = 0; i < fileInput.files.length; i++) {
+                formData.append('files', fileInput.files[i]);
+            }
+            
+            document.getElementById('statusText').innerText = `正在上传 ${fileInput.files.length} 个文件...`;
+            
+            try {
+                const response = await fetch('/api/upload-file', { method: 'POST', body: formData });
+                if (!response.ok) throw new Error('上传失败');
+                fileInput.value = '';
+                document.getElementById('statusText').innerText = "✓ 文件上传成功";
+                fetchData();
+            } catch (error) {
+                alert('上传失败，请检查网络');
+                document.getElementById('statusText').innerText = "上传失败，请重试";
+            }
+        }
+
+        async function uploadImages() {
+            const fileInput = document.getElementById('imageInput');
+            if (fileInput.files.length === 0) return alert('请先选择照片！');
+            
+            const formData = new FormData();
+            for (let i = 0; i < fileInput.files.length; i++) {
+                formData.append('images', fileInput.files[i]);
+            }
+            
+            document.getElementById('statusText').innerText = `正在上传 ${fileInput.files.length} 张照片...`;
+            
+            try {
+                const response = await fetch('/api/upload', { method: 'POST', body: formData });
+                if (!response.ok) throw new Error('上传失败');
+                fileInput.value = '';
+                document.getElementById('statusText').innerText = "✓ 照片上传成功";
+                fetchData();
+            } catch (error) {
+                alert('上传照片失败，请检查网络');
+                document.getElementById('statusText').innerText = "上传失败，请重试";
+            }
+        }
+
+        async function fetchData() {
+            try {
+                const response = await fetch('/api/data');
+                const data = await response.json();
+                
+                if (data.texts && Array.isArray(data.texts)) {
+                    const textsJson = JSON.stringify(data.texts);
+                    if (textsJson !== window.lastTextsJson) {
+                        window.lastTextsJson = textsJson;
+                        window.currentTexts = data.texts;
+                        
+                        const container = document.getElementById('textContainer');
+                        if (data.texts.length === 0) {
+                            container.innerHTML = '<p style="color: #94a3b8; margin: 0; font-size: 14px; padding: 0 4px;">暂无内容</p>';
+                        } else {
+                            container.innerHTML = data.texts.map((t, i) => `
+                                <div class="history-item">
+                                    <div class="history-header">
+                                        <span class="time-badge">🕒 ${t.time || '未知时间'}</span>
+                                        <button class="btn-copy" onclick="copySpecificText(${i})">📄 复制</button>
+                                    </div>
+                                    <div class="history-text">${escapeHTML(t.content || t)}</div>
+                                </div>
+                            `).join('');
+                        }
+                    }
+                }
+
+                if (data.fileUrls && Array.isArray(data.fileUrls)) {
+                    const filesJson = JSON.stringify(data.fileUrls);
+                    if (filesJson !== window.lastFilesJson) {
+                        window.lastFilesJson = filesJson;
+                        const container = document.getElementById('fileContainer');
+                        
+                        if (data.fileUrls.length === 0) {
+                            container.innerHTML = '<p style="color: #94a3b8; margin: 0; font-size: 14px;">暂无文件</p>';
+                        } else {
+                            container.innerHTML = data.fileUrls.map(f => `
+                                <div class="file-item">
+                                    <div class="file-info">📄 ${escapeHTML(f.name)} <span class="file-size">${f.size}</span></div>
+                                    <a href="${f.url}" download="${escapeHTML(f.name)}" class="btn-download">⬇️ 下载</a>
+                                </div>
+                            `).join('');
+                        }
+                    }
+                }
+                
+                // 🌟 更新图片渲染逻辑：自动提取文件名并加入下载按钮
+                if (data.imageUrls && data.imageUrls.length > 0) {
+                    const container = document.getElementById('imageContainer');
+                    const currentImgs = container.querySelectorAll('img');
+                    let needUpdate = currentImgs.length !== data.imageUrls.length;
+                    if (!needUpdate && currentImgs.length > 0) {
+                        if (!currentImgs[0].src.includes(data.imageUrls[0])) needUpdate = true;
+                    }
+                    if (needUpdate) {
+                        container.innerHTML = data.imageUrls.map(url => {
+                            // 从 URL 中提取图片名称，用于下载时的默认文件名
+                            const fileName = url.split('/').pop();
+                            return `
+                                <div class="img-wrapper">
+                                    <img src="${url}" alt="Shared Image" onclick="window.open('${url}')">
+                                    <a href="${url}" download="${fileName}" class="btn-img-download" title="点击下载">⬇️</a>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+            } catch (error) {
+                console.error("同步失败", error);
+            }
+        }
+
+        // 加载并显示局域网访问地址
+        async function loadAccessInfo() {
+            try {
+                const r = await fetch('/api/info');
+                const info = await r.json();
+                if (info.addresses && info.addresses.length) {
+                    const card = document.getElementById('accessCard');
+                    const list = document.getElementById('addressList');
+                    list.innerHTML = info.addresses.map((u, i) => `
+                        <div class="addr-row">
+                            <span class="addr-url">${escapeHTML(u)}</span>
+                            <button class="addr-copy" onclick="copyAddress(${i})">复制</button>
+                        </div>`).join('');
+                    window._addresses = info.addresses;
+                    card.style.display = 'block';
+                }
+            } catch (e) { console.error('读取访问地址失败', e); }
+        }
+
+        function copyAddress(i) {
+            const u = window._addresses[i];
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(u).then(() => alert('地址已复制：' + u)).catch(() => fallbackCopy(u));
+            } else fallbackCopy(u);
+        }
+
+        // 桌面版设置区（仅在 Electron 内显示）
+        async function initDesktopSettings() {
+            if (!window.electronAPI || !window.electronAPI.isElectron) return;
+            document.getElementById('desktopSettings').style.display = 'block';
+            const cb = document.getElementById('autoLaunch');
+            try {
+                const s = await window.electronAPI.getAutoLaunch();
+                cb.checked = !!(s && s.enabled);
+            } catch (e) { console.error('读取自启状态失败', e); }
+            cb.addEventListener('change', async () => {
+                const v = cb.checked;
+                try {
+                    const r = await window.electronAPI.setAutoLaunch(v);
+                    if (r && r.success) alert(v ? '✓ 已设置开机自动启动' : '✓ 已取消开机自动启动');
+                    else { cb.checked = !v; alert('设置失败：' + (r && r.error || '未知错误')); }
+                } catch (e) { cb.checked = !v; alert('设置失败：' + e.message); }
+            });
+            document.getElementById('resetBtn').addEventListener('click', async () => {
+                if (!confirm('确定清空全部文本、图片和文件吗？此操作不可撤销。')) return;
+                const r = await window.electronAPI.resetData();
+                if (r && r.success) { alert('✓ 已恢复出厂'); location.reload(); }
+                else alert('清空失败：' + (r && r.error || '未知错误'));
+            });
+        }
+
+        setInterval(fetchData, 2000);
+        fetchData();
+        loadAccessInfo();
+        initDesktopSettings();
+    </script>
+</body>
+</html>

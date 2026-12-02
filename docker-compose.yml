@@ -1,0 +1,15 @@
+services:
+  lanshare:
+    build: .
+    image: lanshare-clean:latest
+    container_name: lanshare-clean
+    restart: unless-stopped
+    ports:
+      - "3345:3344"
+    environment:
+      # 可选：设置访问密码，留空则无密码
+      - ACCESS_PASSWORD=
+      - TZ=Asia/Shanghai
+    volumes:
+      # 宿主 ./data 持久化；如需彻底清空，停容器后删掉此目录即可
+      - ./data:/app/data
