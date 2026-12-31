@@ -1,7 +1,7 @@
 /**
  * Electron 主进程
- * 启动内嵌服务 -> 打开本地窗口
- * 数据全部存在用户目录，与飞牛服务器完全隔离
+ * 启动内嵌 HTTP + HTTPS 服务 -> 打开本地桌面窗口
+ * 数据与自动生成的本地证书全部保存在用户目录，完全离线运行
  */
 const { app, BrowserWindow, Menu, Tray, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
@@ -11,47 +11,59 @@ const { createApp } = require('../server.js');
 
 let mainWindow = null;
 let tray = null;
+let appApi = null;
 let serverRef = null;
 let appUrl = '';
 
-// 用户数据目录：所有文本/图片/文件都存这里，出厂为空
+// 用户数据目录：所有文本、图片、视频、文件与本地证书均存于此，出厂为空
 const userDataDir = app.getPath('userData');
 const dataDir = path.join(userDataDir, 'lanshare-data');
+const certsDir = path.join(dataDir, 'certs');
 fs.mkdirSync(dataDir, { recursive: true });
 
-function getFreePort() {
+function getFreePort(excludePort = 0) {
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
     srv.unref();
     srv.on('error', reject);
     srv.listen(0, '127.0.0.1', () => {
       const p = srv.address().port;
-      srv.close(() => resolve(p));
+      srv.close(() => {
+        if (excludePort && p === excludePort) {
+          getFreePort(excludePort).then(resolve, reject);
+        } else {
+          resolve(p);
+        }
+      });
     });
   });
 }
 
 async function bootstrap() {
   const port = await getFreePort();
-  const { start } = createApp({
+  const httpsPort = await getFreePort(port);
+  appApi = createApp({
     publicDir: path.join(__dirname, '..', 'public'),
     dataDir,
+    certsDir,
+    autoCert: true,
     host: '0.0.0.0',
     port,
-    password: '', // 桌面版局域网使用，无需密码
+    httpsPort,
+    password: '', // 桌面版局域网使用，默认无需密码
   });
-  serverRef = await start('0.0.0.0', port);
+  serverRef = await appApi.start('0.0.0.0', port);
   appUrl = `http://127.0.0.1:${port}`;
   createWindow();
 }
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 860,
-    height: 760,
+    width: 1100,
+    height: 780,
     minWidth: 420,
-    minHeight: 520,
-    title: '局域网轻快传站',
+    minHeight: 540,
+    title: '轻快传站 · 快传台',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     webPreferences: {
       nodeIntegration: false,
@@ -65,7 +77,9 @@ function createWindow() {
 
   // 外链走系统浏览器
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('http')) shell.openExternal(url);
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      shell.openExternal(url);
+    }
     return { action: 'deny' };
   });
 
@@ -78,11 +92,21 @@ function createWindow() {
   });
 }
 
+function performReset() {
+  if (appApi && typeof appApi.resetStore === 'function') {
+    appApi.resetStore();
+  } else {
+    fs.rmSync(path.join(dataDir, 'uploads'), { recursive: true, force: true });
+    fs.mkdirSync(path.join(dataDir, 'uploads'), { recursive: true });
+    try { fs.unlinkSync(path.join(dataDir, 'data.json')); } catch (_) {}
+  }
+}
+
 function buildTray() {
   try {
     const iconPath = path.join(__dirname, '..', 'build', 'icon.ico');
     tray = new Tray(fs.existsSync(iconPath) ? iconPath : undefined);
-    tray.setToolTip('局域网轻快传站');
+    tray.setToolTip('轻快传站 · 快传台');
     tray.on('click', () => {
       if (mainWindow) {
         mainWindow.show();
@@ -100,11 +124,10 @@ function buildTray() {
             type: 'warning',
             buttons: ['取消', '确认清空'],
             defaultId: 0,
-            message: '确定清空全部文本、图片和文件吗？此操作不可撤销。',
+            message: '确定清空全部文字、图片、视频和文件吗？此操作不可撤销。',
           });
           if (response === 1) {
-            try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch (e) {}
-            fs.mkdirSync(dataDir, { recursive: true });
+            performReset();
             if (mainWindow) mainWindow.reload();
           }
         },
@@ -119,6 +142,7 @@ function buildTray() {
 }
 
 ipcMain.handle('get-data-dir', () => dataDir);
+ipcMain.handle('open-data-dir', () => shell.openPath(dataDir));
 
 // 开机自启（Windows / macOS 通用）
 ipcMain.handle('get-auto-launch', () => {
@@ -139,12 +163,10 @@ ipcMain.handle('set-auto-launch', (evt, enabled) => {
   }
 });
 
-// 恢复出厂：清空所有本地数据（供网页端调用）
+// 恢复出厂：清空所有本地数据（保留本地 HTTPS 证书，避免手机重装证书）
 ipcMain.handle('reset-data', async () => {
   try {
-    fs.rmSync(dataDir, { recursive: true, force: true });
-    fs.mkdirSync(dataDir, { recursive: true });
-    if (mainWindow) mainWindow.reload();
+    performReset();
     return { success: true };
   } catch (e) {
     return { success: false, error: e.message };
@@ -163,5 +185,7 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
   app.isQuitting = true;
-  if (serverRef) serverRef.close();
+  if (serverRef && typeof serverRef.close === 'function') {
+    serverRef.close();
+  }
 });

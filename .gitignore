@@ -1,6 +1,10 @@
 node_modules/
 dist/
 data/
+certs/
+uploads/
 *.log
+*.bak*
+backup_*.json
 .DS_Store
 Thumbs.db
