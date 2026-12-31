@@ -1,4 +1,4 @@
-# 轻快传站 / 快传台 v2.0 - Docker 镜像（纯 Node 零配置自动 HTTPS 证书）
+# 轻快传站 / 快传台 v2.1 - Docker 镜像（纯 Node 零配置自动 HTTPS 证书 + AI Agent 投递接口）
 FROM node:18-alpine
 
 WORKDIR /app
@@ -16,7 +16,7 @@ ENV DATA_DIR=/app/data
 ENV PORT=3344
 ENV HTTPS_PORT=3345
 ENV TZ=Asia/Shanghai
-RUN mkdir -p /app/data/uploads /app/data/certs
+RUN mkdir -p /app/data/uploads /app/data/certs /app/data/inbox
 
 EXPOSE 3344 3345
 

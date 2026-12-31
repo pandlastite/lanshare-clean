@@ -1,7 +1,7 @@
 services:
   lanshare:
     build: .
-    image: lanshare-clean:2.0.0
+    image: lanshare-clean:2.1.0
     container_name: lanshare-clean
     restart: unless-stopped
     ports:
@@ -14,8 +14,10 @@ services:
       # 推荐填写宿主机局域网 IP（多个用逗号分隔），确保自动生成的 HTTPS 证书 SAN 精确匹配
       # 例如：LAN_IP=192.168.1.100
       - LAN_IP=
+      # 可选：AI Agent 投递接口鉴权 Token（留空则局域网内免密调用 /api/agent/push）
+      - AGENT_TOKEN=
       # 可选：访问密码，留空则无密码（当前网页端暂无登录输入框，建议留空）
       - ACCESS_PASSWORD=
     volumes:
-      # 宿主机持久化目录：保存文字、图片、视频、文件及本机自动生成的独立 HTTPS 证书
+      # 宿主机持久化目录：包含 uploads/、data.json、自动生成的 certs/ 以及 AI Agent 自动投递箱 inbox/
       - ./data:/app/data

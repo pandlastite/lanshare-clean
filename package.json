@@ -1,7 +1,7 @@
 {
   "name": "lanshare-desktop",
-  "version": "2.0.0",
-  "description": "轻快传站（快传台 v2.0） - 局域网视频/图片/文字/文件离线快传",
+  "version": "2.1.0",
+  "description": "轻快传站（快传台 v2.1） - 支持 AI Agent 自动投递的局域网视频/图片/文字/文件离线快传",
   "main": "electron/main.js",
   "author": "lanshare",
   "license": "MIT",

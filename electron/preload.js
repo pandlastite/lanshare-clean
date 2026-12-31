@@ -10,5 +10,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setAutoLaunch: (enabled) => ipcRenderer.invoke('set-auto-launch', enabled),
   getDataDir: () => ipcRenderer.invoke('get-data-dir'),
   openDataDir: () => ipcRenderer.invoke('open-data-dir'),
+  openInboxDir: () => ipcRenderer.invoke('open-inbox-dir'),
   resetData: () => ipcRenderer.invoke('reset-data'),
 });
